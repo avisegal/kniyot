@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>רשימת קניות חכמה</title>
+    <style>
+        :root {
+            --primary-color: #00796b;
+            --primary-light: #e0f2f1;
+            --accent-color: #ff5722;
+            --text-color: #333;
+            --bg-color: #f5f5f5;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--primary-color);
+            font-size: 24px;
+        }
+
+        .btn-google {
+            background-color: #fff;
+            border: 1px solid #dadce0;
+            color: #3c4043;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        button.btn-add {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background-color: #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .tab.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .product-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background-color: #f0f0f0;
+            border-radius: 20px;
+            padding: 2px 8px;
+        }
+
+        .btn-qty {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 0 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>🛒 קניות בקליק</h1>
+        <button class="btn-google" id="googleLoginBtn" onclick="initiateGoogleSync()">
+            🌐 חבר לחשבון גוגל
+        </button>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('repository')">מאגר מוצרים</div>
+        <div class="tab" onclick="switchTab('list')">רשימה לסופר <span id="listBadge">(0)</span></div>
+    </div>
+
+    <div id="repositoryTab" class="tab-content">
+        <div class="card">
+            <h3>➕ הוסף מוצר חדש למאגר</h3>
+            <div class="form-group">
+                <input type="text" id="productName" placeholder="לדוגמה: חלב תנובה 3%">
+                <select id="productCategory">
+                    <option value="ירקות ופירות">🍅 ירקות ופירות</option>
+                    <option value="מוצרי חלב וביצים">🥛 מוצרי חלב, ביצים וקירור</option>
+                    <option value="בשר ודגים">🥩 בשר, עוף ודגים</option>
+                    <option value="מאפים ולחם">🥖 מאפים ולחם</option>
+                    <option value="יבש ושימורים">🥫 מוצרי יבש, דגנים ושימורים</option>
+                    <option value="חומרי ניקוי">🧼 פארם וחומרי ניקוי</option>
+                </select>
+                <button class="btn-add" onclick="addNewProduct()">הוסף למאגר</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>📦 כל המוצרים במאגר</h3>
+            <div id="databaseList">
+                </div>
+        </div>
+    </div>
+
+    <div id="listTab" class="tab-content" style="display: none;">
+        <div class="card">
+            <h3>🛒 הרשימה הנוכחית שלי</h3>
+            <div id="shoppingList">
+                <p style="text-align: center; color: #777;">הרשימה ריקה. הוסף מוצרים מהמאגר!</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+    // ה-Client ID האישי שלך שנוצר בהצלחה בגוגל קלאוד
+    const CLIENT_ID = '68113471504-th03inib564putace2n5mul64i8vcpne.apps.googleusercontent.com';
+    
+    let tokenClient;
+    let accessToken = null;
+
+    let productDatabase = JSON.parse(localStorage.getItem('prodDB')) || [
+        { id: 1, name: 'עגבניות בשלות', category: 'ירקות ופירות', quantity: 1 },
+        { id: 2, name: 'מלפפון', category: 'ירקות ופירות', quantity: 1 },
+        { id: 3, name: 'חלב 3%', category: 'מוצרי חלב וביצים', quantity: 1 }
+    ];
+
+    let shoppingList = JSON.parse(localStorage.getItem('shopList')) || [];
+
+    // פונקציית חיבור לחשבון גוגל
+    function initiateGoogleSync() {
+        tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: CLIENT_ID,
+            scope: 'https://www.googleapis.com/auth/drive.appdata',
+            callback: (response) => {
+                if (response.error !== undefined) {
+                    throw (response);
+                }
+                accessToken = response.access_token;
+                document.getElementById('googleLoginBtn').innerText = "✅ מחובר לגוגל";
+                document.getElementById('googleLoginBtn').style.backgroundColor = "#e8f5e9";
+                
+                // טעינת מידע קיים מהענן מיד לאחר החיבור
+                loadFromGoogleDrive();
+            },
+        });
+
+        if (accessToken === null) {
+            tokenClient.requestAccessToken({prompt: 'consent'});
+        } else {
+            tokenClient.requestAccessToken({prompt: ''});
+        }
+    }
+
+    // שמירת המאגר והרשימה ישירות לתוך קובץ מוסתר ב-Google Drive של המשתמש
+    function saveToGoogleDrive() {
+        if (!accessToken) return;
+
+        const boundary = 'foo_bar_baz';
+        const delimiter = "\r\n--" + boundary + "\r\n";
+        const close_delim = "\r\n--" + boundary + "--";
+
+        const metadata = {
+            'name': 'shopping_list_data.json',
+            'mimeType': 'application/json',
+            'parents': ['appDataFolder']
+        };
+
+        const data = {
+            db: productDatabase,
+            list: shoppingList
+        };
+
+        const multipartRequestBody =
+            delimiter +
+            'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+            JSON.stringify(metadata) +
+            delimiter +
+            'Content-Type: application/json\r\n\r\n' +
+            JSON.stringify(data) +
+            close_delim;
+
+        fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+            method: 'POST',
+            headers: {
+                'Authorization': 'Bearer ' + accessToken,
+                'Content-Type': 'multipart/related; boundary=' + boundary
+            },
+            body: multipartRequestBody
+        }).then(res => console.log('הנתונים סונכרנו בהצלחה לענן גוגל!'));
+    }
+
+    // טעינת קובץ הרשימה מחשבון הגוגל דרייב
+    function loadFromGoogleDrive() {
+        if (!accessToken) return;
+
+        fetch('https://www.googleapis.com/drive/v3/files?q=name%3D%27shopping_list_data.json%27&spaces=appDataFolder', {
+            headers: { 'Authorization': 'Bearer ' + accessToken }
+        })
+        .then(res => res.json())
+        .then(res => {
+            if (res.files && res.files.length > 0) {
+                const fileId = res.files[0].id;
+                fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+                    headers: { 'Authorization': 'Bearer ' + accessToken }
+                })
+                .then(data => data.json())
+                .then(savedData => {
+                    if (savedData.db && savedData.list) {
+                        productDatabase = savedData.db;
+                        shoppingList = savedData.list;
+                        saveToLocalStorage();
+                        renderLists();
+                    }
+                });
+            }
+        });
+    }
+
+    function renderLists() {
+        const dbListContainer = document.getElementById('databaseList');
+        dbListContainer.innerHTML = '';
+        
+        productDatabase.forEach(prod => {
+            dbListContainer.innerHTML += `
+                <div class="product-item">
+                    <div>
+                        <strong>${prod.name}</strong> <small style="color:#777;">(${prod.category})</small>
+                    </div>
+                    <div class="product-actions">
+                        <div class="quantity-controls">
+                            <button class="btn-qty" onclick="changeQty(${prod.id}, -1)">-</button>
+                            <span id="qty-${prod.id}">${prod.quantity}</span>
+                            <button class="btn-qty" onclick="changeQty(${prod.id}, 1)">+</button>
+                        </div>
+                        <button style="background-color:#00796b; color:white; border:none; padding:6px 12px; border-radius:6px; cursor:pointer;" onclick="toggleToList(${prod.id})">
+                            + לרשימה
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        const shopListContainer = document.getElementById('shoppingList');
+        const badge = document.getElementById('listBadge');
+        badge.innerText = `(${shoppingList.length})`;
+
+        if(shoppingList.length === 0) {
+            shopListContainer.innerHTML = '<p style="text-align: center; color: #777;">הרשימה ריקה. הוסף מוצרים מהמאגר!</p>';
+            return;
+        }
+
+        shopListContainer.innerHTML = '';
+        shoppingList.forEach(item => {
+            shopListContainer.innerHTML += `
+                <div class="product-item" style="background-color: #f9f9f9; margin-bottom: 5px; border-radius: 6px;">
+                    <div>
+                        <input type="checkbox" style="width: auto; margin-left: 10px;">
+                        <span>${item.name} (${item.quantity})</span>
+                    </div>
+                    <button style="background: none; border: none; color: red; cursor: pointer; font-size: 16px;" onclick="removeFromList(${item.id})">🗑️</button>
+                </div>
+            `;
+        });
+    }
+
+    function changeQty(id, change) {
+        const prod = productDatabase.find(p => p.id === id);
+        if(prod) {
+            prod.quantity = Math.max(1, prod.quantity + change);
+            saveToLocalStorage();
+            saveToGoogleDrive();
+            renderLists();
+        }
+    }
+
+    function addNewProduct() {
+        const name = document.getElementById('productName').value;
+        const category = document.getElementById('productCategory').value;
+        if(!name) return alert('נא להזין שם מוצר');
+
+        const newProd = {
+            id: Date.now(),
+            name: name,
+            category: category,
+            quantity: 1
+        };
+
+        productDatabase.push(newProd);
+        document.getElementById('productName').value = '';
+        saveToLocalStorage();
+        saveToGoogleDrive();
+        renderLists();
+    }
+
+    function toggleToList(id) {
+        const prod = productDatabase.find(p => p.id === id);
+        if(prod && !shoppingList.some(item => item.id === id)) {
+            shoppingList.push({...prod});
+            saveToLocalStorage();
+            saveToGoogleDrive();
+            renderLists();
+        }
+    }
+
+    function removeFromList(id) {
+        shoppingList = shoppingList.filter(item => item.id !== id);
+        saveToLocalStorage();
+        saveToGoogleDrive();
+        renderLists();
+    }
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        
+        if(tabName === 'repository') {
+            document.getElementById('repositoryTab').style.display = 'block';
+            event.target.classList.add('active');
+        } else {
+            document.getElementById('listTab').style.display = 'block';
+            event.target.classList.add('active');
+        }
+    }
+
+    function saveToLocalStorage() {
+        localStorage.setItem('prodDB', JSON.stringify(productDatabase));
+        localStorage.setItem('shopList', JSON.stringify(shoppingList));
+    }
+
+    renderLists();
+</script>
+
+</body>
+</html>
